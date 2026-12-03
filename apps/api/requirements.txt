@@ -1,0 +1,43 @@
+# Web framework
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+
+# Database
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+pgvector==0.2.5
+
+# Auth & security
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+python-jose[cryptography]==3.3.0
+httpx==0.28.0          # Google OAuth exchange
+
+# Validation & settings
+pydantic==2.10.3
+pydantic-settings==2.6.1
+email-validator==2.2.0
+
+# Redis
+redis==5.2.1
+
+# Rate limiting
+slowapi==0.1.9
+
+# CORS + middleware
+python-multipart==0.0.20
+
+# Object storage (Phase 1+)
+minio==7.2.10
+
+# Background tasks (Phase 2+)
+celery==5.4.0
+
+# Document parsing
+pdfplumber==0.11.7
+python-docx==1.1.2
+
+# Utilities
+python-dotenv==1.0.1
+structlog==24.4.0

@@ -44,6 +44,7 @@ declare global {
 
 interface PuterStore {
     isLoading: boolean;
+    authStatus: "checking" | "authenticated" | "unauthenticated" | "error";
     error: string | null;
     puterReady: boolean;
     auth: {
@@ -100,49 +101,49 @@ const getPuter = (): typeof window.puter | null =>
     typeof window !== "undefined" && window.puter ? window.puter : null;
 
 export const usePuterStore = create<PuterStore>((set, get) => {
+    let authCheck: Promise<boolean> | null = null;
+    let initStarted = false;
+
     const setError = (msg: string) => {
-        set({
-            error: msg,
-            isLoading: false,
-            auth: {
-                user: null,
-                isAuthenticated: false,
-                signIn: get().auth.signIn,
-                signOut: get().auth.signOut,
-                refreshUser: get().auth.refreshUser,
-                checkAuthStatus: get().auth.checkAuthStatus,
-                getUser: get().auth.getUser,
-            },
-        });
+        set({ error: msg, isLoading: false });
     };
 
-    const checkAuthStatus = async (): Promise<boolean> => {
+    const checkAuthStatus = (): Promise<boolean> => {
+        if (authCheck) return authCheck;
+
         const puter = getPuter();
         if (!puter) {
-            setError("Puter.js not available");
-            return false;
+            set({
+                error: "Puter.js not available",
+                isLoading: false,
+                authStatus: "error",
+            });
+            return Promise.resolve(false);
         }
 
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, error: null, authStatus: "checking" });
 
-        try {
-            const isSignedIn = await puter.auth.isSignedIn();
-            if (isSignedIn) {
-                const user = await puter.auth.getUser();
-                set({
-                    auth: {
-                        user,
-                        isAuthenticated: true,
-                        signIn: get().auth.signIn,
-                        signOut: get().auth.signOut,
-                        refreshUser: get().auth.refreshUser,
-                        checkAuthStatus: get().auth.checkAuthStatus,
-                        getUser: () => user,
-                    },
-                    isLoading: false,
-                });
-                return true;
-            } else {
+        authCheck = (async () => {
+            try {
+                const isSignedIn = await puter.auth.isSignedIn();
+                if (isSignedIn) {
+                    const user = await puter.auth.getUser();
+                    set({
+                        auth: {
+                            user,
+                            isAuthenticated: true,
+                            signIn: get().auth.signIn,
+                            signOut: get().auth.signOut,
+                            refreshUser: get().auth.refreshUser,
+                            checkAuthStatus: get().auth.checkAuthStatus,
+                            getUser: () => user,
+                        },
+                        authStatus: "authenticated",
+                        isLoading: false,
+                    });
+                    return true;
+                }
+
                 set({
                     auth: {
                         user: null,
@@ -153,16 +154,25 @@ export const usePuterStore = create<PuterStore>((set, get) => {
                         checkAuthStatus: get().auth.checkAuthStatus,
                         getUser: () => null,
                     },
+                    authStatus: "unauthenticated",
                     isLoading: false,
                 });
                 return false;
+            } catch (err) {
+                const msg =
+                    err instanceof Error ? err.message : "Failed to check auth status";
+                set({
+                    error: msg,
+                    isLoading: false,
+                    authStatus: "error",
+                });
+                return false;
+            } finally {
+                authCheck = null;
             }
-        } catch (err) {
-            const msg =
-                err instanceof Error ? err.message : "Failed to check auth status";
-            setError(msg);
-            return false;
-        }
+        })();
+
+        return authCheck;
     };
 
     const signIn = async (): Promise<void> => {
@@ -204,6 +214,7 @@ export const usePuterStore = create<PuterStore>((set, get) => {
                     checkAuthStatus: get().auth.checkAuthStatus,
                     getUser: () => null,
                 },
+                authStatus: "unauthenticated",
                 isLoading: false,
             });
         } catch (err) {
@@ -233,6 +244,7 @@ export const usePuterStore = create<PuterStore>((set, get) => {
                     checkAuthStatus: get().auth.checkAuthStatus,
                     getUser: () => user,
                 },
+                authStatus: "authenticated",
                 isLoading: false,
             });
         } catch (err) {
@@ -242,6 +254,9 @@ export const usePuterStore = create<PuterStore>((set, get) => {
     };
 
     const init = (): void => {
+        if (initStarted) return;
+        initStarted = true;
+
         const puter = getPuter();
         if (puter) {
             set({ puterReady: true });
@@ -260,7 +275,11 @@ export const usePuterStore = create<PuterStore>((set, get) => {
         setTimeout(() => {
             clearInterval(interval);
             if (!getPuter()) {
-                setError("Puter.js failed to load within 10 seconds");
+                set({
+                    error: "Puter.js failed to load within 10 seconds",
+                    isLoading: false,
+                    authStatus: "error",
+                });
             }
         }, 10000);
     };
@@ -413,6 +432,7 @@ export const usePuterStore = create<PuterStore>((set, get) => {
 
     return {
         isLoading: true,
+        authStatus: "checking",
         error: null,
         puterReady: false,
         auth: {
