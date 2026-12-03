@@ -1,4 +1,6 @@
-.react-router
-build
-node_modules
+apps/web/.react-router
+apps/web/build
+/.react-router
+/build
+**/node_modules
 README.md

@@ -14,7 +14,7 @@ FastAPI backend with async PostgreSQL, JWT auth, and Google OAuth.
 ## Installation
 
 ```bash
-cd backend
+cd apps/legacy-api
 pip install -r requirements.txt
 ```
 
@@ -47,10 +47,10 @@ DATABASE_URL=postgresql+asyncpg://siramap_user:yourpassword@localhost:5432/siram
 
 ## Run Alembic Migrations
 
-From the `backend/` directory:
+From the repository root:
 
 ```bash
-cd backend
+cd apps/legacy-api
 alembic revision --autogenerate -m "initial"
 alembic upgrade head
 ```
